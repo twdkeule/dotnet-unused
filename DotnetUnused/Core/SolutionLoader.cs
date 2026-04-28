@@ -74,16 +74,29 @@ internal static class SolutionLoader
 
         Solution solution;
 
+        // Subscribe to project load progress and report to parent progress
+        Progress<ProjectLoadProgress>? projectProgress = null;
+        if (progress is not null)
+        {
+            projectProgress = new Progress<ProjectLoadProgress>(progressInfo =>
+            {
+                if (progressInfo.Operation == ProjectLoadOperation.Build)
+                {
+                    progress.Report($"{progressInfo.Operation} {progressInfo.FilePath} ({progressInfo.ElapsedTime.TotalSeconds:F3}s)");
+                }
+            });
+        }
+
         if (path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase))
         {
             progress?.Report($"Loading solution: {path}");
-            solution = await workspace.OpenSolutionAsync(path, cancellationToken: cancellationToken);
+            solution = await workspace.OpenSolutionAsync(path, projectProgress, cancellationToken);
             progress?.Report($"Loaded solution with {solution.ProjectIds.Count} projects");
         }
         else if (path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
         {
             progress?.Report($"Loading project: {path}");
-            var project = await workspace.OpenProjectAsync(path, cancellationToken: cancellationToken);
+            var project = await workspace.OpenProjectAsync(path, projectProgress, cancellationToken);
             solution = project.Solution;
             progress?.Report($"Loaded project: {project.Name}");
         }

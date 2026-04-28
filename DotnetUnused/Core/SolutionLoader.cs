@@ -7,7 +7,7 @@ namespace DotnetUnused.Core;
 /// <summary>
 /// Responsible for loading .sln or .csproj files using MSBuildWorkspace
 /// </summary>
-public sealed class SolutionLoader
+internal static class SolutionLoader
 {
     private static bool _msbuildRegistered;
 
@@ -15,11 +15,17 @@ public sealed class SolutionLoader
     {
         if (!_msbuildRegistered)
         {
+            var minVersion = new Version(8, 0); // we build against .NET 8.0, so require at least MSBuild from .NET 8.0
             // Query for available MSBuild instances
-            var instances = MSBuildLocator.QueryVisualStudioInstances().ToList();
-
-            // Prefer the latest .NET SDK
-            var instance = instances.OrderByDescending(i => i.Version).FirstOrDefault();
+            var instance = MSBuildLocator.QueryVisualStudioInstances(new VisualStudioInstanceQueryOptions
+                {
+                    DiscoveryTypes = DiscoveryType.DotNetSdk, // only support .NET SDK MSBuild, not Visual Studio MSBuild
+                    AllowAllRuntimeVersions = true, // allow other SDK versions than 8.0
+                })
+                // Prefer the latest .NET SDK larger than 8.0
+                .Where(i => i.Version >= minVersion)
+                .OrderByDescending(i => i.Version)
+                .FirstOrDefault();
 
             if (instance != null)
             {
@@ -38,7 +44,7 @@ public sealed class SolutionLoader
     /// <summary>
     /// Loads a solution or project file
     /// </summary>
-    public async Task<Solution> LoadAsync(
+    public static async Task<Solution> LoadAsync(
         string path,
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default

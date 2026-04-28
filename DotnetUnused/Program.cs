@@ -167,8 +167,7 @@ public class Program
 
         // Load solution
         cancellationToken.ThrowIfCancellationRequested();
-        var loader = new SolutionLoader();
-        var solution = await loader.LoadAsync(path, progress, cancellationToken);
+        var solution = await SolutionLoader.LoadAsync(path, progress, cancellationToken);
 
         // Index declared symbols
         cancellationToken.ThrowIfCancellationRequested();
